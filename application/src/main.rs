@@ -1,4 +1,9 @@
+// use components::ImageScroll;
+use loader::Images;
 use dioxus::prelude::*;
+
+mod components;
+mod loader;
 
 static MAIN_STYLE: Asset = asset!("/assets/main.css");
 
@@ -8,21 +13,46 @@ fn main() {
 
 #[component]
 fn App() -> Element {
+     let images_resource = use_resource(|| async move {
+        let mut images = Images::new();
+
+        match images.fetch("http://localhost:3000/image").await {
+            Ok(_) => {
+                images.get_image(0, 10);
+
+                Some(images)
+            },
+            Err(e) => {
+                eprintln!("Error fetching images: {e}");
+                None
+            }
+        }
+    });
+
     rsx! {
         document::Link { rel: "stylesheet", href: MAIN_STYLE },
 
-        scrollable_list {}
-    }
-}
+        match &*images_resource.read_unchecked() {
+            Some(Some(images)) => {
+                println!("{:?}", images.images);
 
-fn scrollable_list() -> Element {
-    rsx! {
-        div {
-            for i in 1..=50 {
-                div {
-                    key: i.to_string(),
-                    "Element #{i}"
+                rsx! {
+                    div {
+                        // ImageScroll { images: &images.images }
+
+                        for image in &images.images {
+                            p {
+                                "{image.name}"
+                            }
+                        }
+                    }
                 }
+            },
+            Some(None) => rsx! {
+                div { "Error loading images" }
+            },
+            None => rsx! {
+                div { "Loading..." }
             }
         }
     }

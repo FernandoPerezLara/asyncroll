@@ -1,6 +1,6 @@
 // use components::ImageScroll;
-use loader::Images;
 use dioxus::prelude::*;
+use loader::Images;
 
 mod components;
 mod loader;
@@ -13,10 +13,10 @@ fn main() {
 
 #[component]
 fn App() -> Element {
-     let images_resource = use_resource(|| async move {
-        let mut images = Images::new();
+    let images_resource = use_resource(|| async move {
+        let mut images = Images::new("http://localhost:3000/image");
 
-        match images.fetch("http://localhost:3000/image").await {
+        match images.fetch().await {
             Ok(_) => {
                 images.get_image(0, 10);
 
@@ -25,7 +25,7 @@ fn App() -> Element {
             Err(e) => {
                 eprintln!("Error fetching images: {e}");
                 None
-            }
+            },
         }
     });
 
@@ -34,15 +34,14 @@ fn App() -> Element {
 
         match &*images_resource.read_unchecked() {
             Some(Some(images)) => {
-                println!("{:?}", images.images);
-
                 rsx! {
                     div {
                         // ImageScroll { images: &images.images }
 
                         for image in &images.images {
-                            p {
-                                "{image.name}"
+                            img {
+                                key: image.id.to_string(),
+                                src: "{image.url.as_ref().unwrap()}"
                             }
                         }
                     }

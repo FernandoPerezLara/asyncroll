@@ -1,4 +1,4 @@
-// use components::ImageScroll;
+use components::ImageScroll;
 use dioxus::prelude::*;
 use loader::Images;
 
@@ -36,14 +36,7 @@ fn App() -> Element {
             Some(Some(images)) => {
                 rsx! {
                     div {
-                        // ImageScroll { images: &images.images }
-
-                        for image in &images.images {
-                            img {
-                                key: image.id.to_string(),
-                                src: "{image.url.as_ref().unwrap()}"
-                            }
-                        }
+                        ImageScroll { images: images.images.clone() }
                     }
                 }
             },

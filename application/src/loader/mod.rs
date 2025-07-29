@@ -1,5 +1,6 @@
 use reqwest::Client;
 use serde::Deserialize;
+use std::rc::Rc;
 
 #[derive(Debug, Deserialize, PartialEq)]
 pub struct Image {
@@ -11,7 +12,7 @@ pub struct Image {
 pub struct Images {
     url: String,
     full_list: Vec<usize>,
-    pub images: Vec<Image>,
+    pub images: Rc<Vec<Image>>,
 }
 
 impl Images {
@@ -19,7 +20,7 @@ impl Images {
         Self {
             url: url.to_string(),
             full_list: Vec::new(),
-            images: Vec::new(),
+            images: Rc::new(Vec::new()),
         }
     }
 
@@ -39,17 +40,18 @@ impl Images {
 
     pub fn get_image(&mut self, index: usize, range: usize) {
         let end_index = (index + range).min(self.full_list.len());
-
         let images_id = &self.full_list[index..end_index];
 
+        let mut new_images = Vec::new();
         for &image_id in images_id {
             let image = Image {
                 id: image_id,
                 name: format!("Imagen: {image_id}"),
                 url: Some(format!("{}/{}", self.url, image_id)),
             };
-
-            self.images.push(image);
+            new_images.push(image);
         }
+
+        self.images = Rc::new(new_images);
     }
 }

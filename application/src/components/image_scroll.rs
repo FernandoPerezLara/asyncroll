@@ -8,8 +8,9 @@ pub fn ImageScroll(images: Rc<Vec<Image>>) -> Element {
         div {
             for image in images.iter() {
                 img {
-                    key: image.id.to_string(),
-                    src: "{image.url.as_ref().unwrap()}"
+                    key: "{image.id}",
+                    src: "{image.url.as_ref().unwrap()}",
+                    alt: "{image.name}",
                 }
             }
         }

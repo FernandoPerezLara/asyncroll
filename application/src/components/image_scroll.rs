@@ -22,7 +22,7 @@ pub fn ImageScroll(images: Rc<Vec<Image>>, on_load: EventHandler<()>, is_loading
                     onvisible: move |_| {
                         on_load.call(());
                     }
-                }
+                },
 
                 "Loading more images..."
             }

@@ -45,6 +45,8 @@ fn App() -> Element {
             return;
         }
 
+        *is_loading.write() = true;
+
         let current_images = images_state.read().clone();
 
         if let Some(mut images) = current_images {
@@ -52,14 +54,14 @@ fn App() -> Element {
                 return;
             }
 
-            *is_loading.write() = true;
-
             let current_index = images.current_index;
+            println!("Loading image at index {}", current_index);
             images.get_image(current_index, 10);
 
             *images_state.write() = Some(images);
-            *is_loading.write() = false;
         }
+
+        *is_loading.write() = false;
     };
 
     rsx! {

@@ -35,10 +35,9 @@ pub fn ImageScroll(
 
                         let last_time = *last_trigger_time.read();
 
-                        // on_load.call(());
                         if now - last_time > 1000 {
-                            println!("Trigger visible, loading more images");
                             *last_trigger_time.write() = now;
+
                             on_load.call(());
                         }
                     }

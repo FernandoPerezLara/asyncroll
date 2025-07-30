@@ -26,7 +26,6 @@ fn App() -> Element {
 
                 match images.fetch().await {
                     Ok(_) => {
-                        images.get_next_images(10);
                         *images_state.write() = Some(images);
                     },
                     Err(e) => {

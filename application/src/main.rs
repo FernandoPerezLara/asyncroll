@@ -1,5 +1,5 @@
 use components::ImageScroll;
-use dioxus::{html::u::is, prelude::*};
+use dioxus::prelude::*;
 use loader::Images;
 
 mod components;
@@ -40,6 +40,24 @@ fn App() -> Element {
         *initial_load.write() = true;
     });
 
+    let load_images = move || async move {
+        if *is_loading.read() {
+            return;
+        }
+
+        let current_images = images_state.read().clone();
+
+        if let Some(mut images) = current_images {
+            *is_loading.write() = true;
+
+            let current_index = images.current_index;
+            images.get_image(current_index, 10);
+
+            *images_state.write() = Some(images);
+            *is_loading.write() = false;
+        }
+    };
+
     rsx! {
         document::Link { rel: "stylesheet", href: MAIN_STYLE },
 
@@ -48,6 +66,10 @@ fn App() -> Element {
                 rsx! {
                     ImageScroll {
                         images: images.images.clone(),
+                        on_load: move |_| {
+                            spawn(load_images());
+                        },
+                        is_loading: *is_loading.read(),
                     }
                 }
             },
@@ -62,40 +84,4 @@ fn App() -> Element {
             }
         }
     }
-
-    // let images_resource = use_resource(|| async move {
-    //     let mut images = Images::new("http://localhost:3000/image");
-
-    //     match images.fetch().await {
-    //         Ok(_) => {
-    //             images.get_image(0, 10);
-
-    //             Some(images)
-    //         },
-    //         Err(e) => {
-    //             eprintln!("Error fetching images: {e}");
-    //             None
-    //         },
-    //     }
-    // });
-
-    // rsx! {
-    //     document::Link { rel: "stylesheet", href: MAIN_STYLE },
-
-    //     match &*images_resource.read_unchecked() {
-    //         Some(Some(images)) => {
-    //             rsx! {
-    //                 div {
-    //                     ImageScroll { images: images.images.clone() }
-    //                 }
-    //             }
-    //         },
-    //         Some(None) => rsx! {
-    //             div { "Error loading images" }
-    //         },
-    //         None => rsx! {
-    //             div { "Loading..." }
-    //         }
-    //     }
-    // }
 }

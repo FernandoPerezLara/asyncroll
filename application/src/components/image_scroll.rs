@@ -3,7 +3,7 @@ use dioxus::prelude::*;
 use std::rc::Rc;
 
 #[component]
-pub fn ImageScroll(images: Rc<Vec<Image>>) -> Element {
+pub fn ImageScroll(images: Rc<Vec<Image>>, on_load: EventHandler<()>, is_loading: bool) -> Element {
     rsx! {
         div {
             scroll_behavior: "smooth",
@@ -14,10 +14,20 @@ pub fn ImageScroll(images: Rc<Vec<Image>>) -> Element {
                     key: "{image.id}",
                     src: "{image.url.as_ref().unwrap()}",
                     alt: "{image.name}",
+                }
+            }
 
-                    // onvisible: move |_| {
-                    //     println!("Visible: {}", image.id);
-                    // },
+            if !is_loading {
+                div {
+                    onvisible: move |_| {
+                        on_load.call(());
+                    }
+                }
+
+                "Cargando más imágenes"
+            } else {
+                div {
+                    "Cargando..."
                 }
             }
         }

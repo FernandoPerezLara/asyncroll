@@ -9,6 +9,7 @@ pub struct Image {
     pub url: Option<String>,
 }
 
+#[derive(Clone)]
 pub struct Images {
     url: String,
     full_list: Vec<usize>,

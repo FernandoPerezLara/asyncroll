@@ -59,4 +59,8 @@ impl Images {
         self.images = Rc::new(current_images);
         self.current_index = end_index;
     }
+
+    pub fn has_more_images(&self) -> bool {
+        self.current_index < self.full_list.len()
+    }
 }

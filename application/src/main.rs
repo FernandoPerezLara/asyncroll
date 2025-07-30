@@ -48,6 +48,10 @@ fn App() -> Element {
         let current_images = images_state.read().clone();
 
         if let Some(mut images) = current_images {
+            if !images.has_more_images() {
+                return;
+            }
+
             *is_loading.write() = true;
 
             let current_index = images.current_index;
@@ -70,6 +74,7 @@ fn App() -> Element {
                             spawn(load_images());
                         },
                         is_loading: *is_loading.read(),
+                        has_more_images: images.has_more_images(),
                     }
                 }
             },

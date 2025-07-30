@@ -41,9 +41,9 @@ impl Images {
         }
     }
 
-    pub fn get_image(&mut self, index: usize, range: usize) {
-        let end_index = (index + range).min(self.full_list.len());
-        let images_id = &self.full_list[index..end_index];
+    pub fn get_next_images(&mut self, range: usize) {
+        let end_index = (self.current_index + range).min(self.full_list.len());
+        let images_id = &self.full_list[self.current_index..end_index];
 
         let mut current_images = (*self.images).clone();
 

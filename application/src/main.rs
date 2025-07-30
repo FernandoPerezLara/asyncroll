@@ -17,27 +17,27 @@ fn App() -> Element {
     let mut is_loading = use_signal(|| false);
     let mut initial_load = use_signal(|| false);
 
-    let _ = use_resource(move || async move {
-        if *initial_load.read() {
-            return;
+    use_effect(move || {
+        if !*initial_load.read() {
+            spawn(async move {
+                *is_loading.write() = true;
+
+                let mut images = Images::new("http://localhost:3000/image");
+
+                match images.fetch().await {
+                    Ok(_) => {
+                        images.get_image(0, 10);
+                        *images_state.write() = Some(images);
+                    },
+                    Err(e) => {
+                        eprintln!("Error fetching images: {e}");
+                    },
+                }
+
+                *is_loading.write() = false;
+                *initial_load.write() = true;
+            });
         }
-
-        *is_loading.write() = true;
-
-        let mut images = Images::new("http://localhost:3000/image");
-
-        match images.fetch().await {
-            Ok(_) => {
-                images.get_image(0, 10);
-                *images_state.write() = Some(images);
-            },
-            Err(e) => {
-                eprintln!("Error fetching images: {e}");
-            },
-        }
-
-        *is_loading.write() = false;
-        *initial_load.write() = true;
     });
 
     let load_images = move || async move {
@@ -51,11 +51,11 @@ fn App() -> Element {
 
         if let Some(mut images) = current_images {
             if !images.has_more_images() {
+                *is_loading.write() = false;
                 return;
             }
 
             let current_index = images.current_index;
-            println!("Loading image at index {}", current_index);
             images.get_image(current_index, 10);
 
             *images_state.write() = Some(images);

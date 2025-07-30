@@ -3,7 +3,12 @@ use dioxus::prelude::*;
 use std::rc::Rc;
 
 #[component]
-pub fn ImageScroll(images: Rc<Vec<Image>>, on_load: EventHandler<()>, is_loading: bool, has_more_images: bool) -> Element {
+pub fn ImageScroll(
+    images: Rc<Vec<Image>>,
+    on_load: EventHandler<()>,
+    is_loading: bool,
+    has_more_images: bool,
+) -> Element {
     rsx! {
         div {
             scroll_behavior: "smooth",

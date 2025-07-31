@@ -1,6 +1,9 @@
 use components::ImageScroll;
+use dioxus::desktop::{Config, WindowBuilder};
 use dioxus::prelude::*;
+use http::Response;
 use loader::Images;
+use reqwest::Client;
 
 mod components;
 mod loader;
@@ -8,7 +11,66 @@ mod loader;
 static MAIN_STYLE: Asset = asset!("/assets/main.css");
 
 fn main() {
-    dioxus::launch(App);
+    let config = Config::new()
+        .with_window(WindowBuilder::new().with_title("Image infinite scrolling"))
+        .with_asynchronous_custom_protocol("myprotocol", |request, responder| {
+            let raw_url = request.uri().to_string();
+
+            tokio::spawn(async move {
+                let path = raw_url.replace("myprotocol://", "");
+                let url = format!("http://{path}");
+
+                match Client::new().get(&url).send().await {
+                    Ok(response) => {
+                        let content_type = response
+                            .headers()
+                            .get("content-type")
+                            .and_then(|value| value.to_str().ok())
+                            .unwrap_or("image/jpeg")
+                            .to_string();
+
+                        match response.bytes().await {
+                            Ok(bytes) => {
+                                responder.respond(
+                                    Response::builder()
+                                        .status(200)
+                                        .header("Content-Type", content_type)
+                                        .header("Content-Length", bytes.len().to_string())
+                                        .body(bytes.to_vec())
+                                        .unwrap(),
+                                );
+                            },
+                            Err(e) => {
+                                eprintln!("Failed reading image: {e}");
+
+                                responder.respond(
+                                    Response::builder()
+                                        .status(500)
+                                        .header("Content-Type", "text/plain")
+                                        .header("Content-Length", "20")
+                                        .body("Internal Server Error".as_bytes().to_vec())
+                                        .unwrap(),
+                                );
+                            },
+                        }
+                    },
+                    Err(e) => {
+                        eprintln!("Failed to fetch image: {e}");
+
+                        responder.respond(
+                            Response::builder()
+                                .status(404)
+                                .header("Content-Type", "text/plain")
+                                .header("Content-Length", "20")
+                                .body("Not found".as_bytes().to_vec())
+                                .unwrap(),
+                        );
+                    },
+                }
+            });
+        });
+
+    dioxus::LaunchBuilder::new().with_cfg(config).launch(App);
 }
 
 #[component]

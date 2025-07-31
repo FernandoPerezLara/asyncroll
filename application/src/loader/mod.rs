@@ -42,6 +42,12 @@ impl Images {
     }
 
     pub fn get_next_images(&mut self, range: usize) {
+        fn to_custom_protocol_url(url: &str, image_id: usize) -> String {
+            let base_url = url.replace("http://", "myprotocol://");
+
+            format!("{base_url}/{image_id}")
+        }
+
         let end_index = (self.current_index + range).min(self.full_list.len());
         let images_id = &self.full_list[self.current_index..end_index];
 
@@ -51,7 +57,7 @@ impl Images {
             let image = Image {
                 id: image_id,
                 name: format!("Imagen: {image_id}"),
-                url: Some(format!("{}/{}", self.url, image_id)),
+                url: Some(to_custom_protocol_url(&self.url, image_id)),
             };
             current_images.push(image);
         }

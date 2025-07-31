@@ -15,6 +15,19 @@ get_extension() {
     echo "${1##*.}" | tr '[:upper:]' '[:lower:]'
 }
 
+# Function to get MIME type from extension
+get_mime_type() {
+    local ext="$1"
+    case "$ext" in
+        jpg|jpeg) echo "image/jpeg" ;;
+        png) echo "image/png" ;;
+        gif) echo "image/gif" ;;
+        bmp) echo "image/bmp" ;;
+        webp) echo "image/webp" ;;
+        *) echo "application/octet-stream" ;;
+    esac
+}
+
 # Function to encode file to base64
 encode_to_base64() {
   base64 -i "$1"
@@ -26,6 +39,7 @@ upload_image() {
     local filename=$(basename "$file_path")
     local name_without_ext="${filename%.*}"
     local extension=$(get_extension "$filename")
+    local mime_type=$(get_mime_type "$extension")
 
     echo -e "${YELLOW}Processing: $filename${NC}"
 
@@ -41,7 +55,7 @@ upload_image() {
     local json_payload=$(cat <<EOF
 {
     "name": "$name_without_ext",
-    "type": "$extension",
+    "type": "$mime_type",
     "data": "$base64_data"
 }
 EOF

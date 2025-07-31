@@ -20,7 +20,7 @@ struct ImageInfo {
     r#type: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     date: Option<chrono::DateTime<chrono::Utc>>,
-    data: String, // Base64 encoded data
+    data: String,
 }
 
 struct Config {

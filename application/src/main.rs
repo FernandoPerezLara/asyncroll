@@ -85,7 +85,7 @@ fn App() -> Element {
                 loop {
                     sleep(Duration::from_secs(5)).await;
 
-                    let current_images = images_state.write().clone();
+                    let current_images = images_state.read().clone();
 
                     if let Some(mut images) = current_images {
                         if let Ok(has_new_images) = images.fetch().await {

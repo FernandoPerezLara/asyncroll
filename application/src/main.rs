@@ -14,59 +14,40 @@ fn main() {
     let config = Config::new()
         .with_window(WindowBuilder::new().with_title("Image infinite scrolling"))
         .with_asynchronous_custom_protocol("myprotocol", |request, responder| {
-            let raw_url = request.uri().to_string();
-
             tokio::spawn(async move {
-                let path = raw_url.replace("myprotocol://", "");
-                let url = format!("http://{path}");
+                let url = request
+                    .uri()
+                    .to_string()
+                    .replace("myprotocol://", "http://");
 
-                match Client::new().get(&url).send().await {
-                    Ok(response) => {
-                        let content_type = response
+                let response = match Client::new().get(&url).send().await {
+                    Ok(res) => {
+                        let content_type = res
                             .headers()
                             .get("content-type")
-                            .and_then(|value| value.to_str().ok())
+                            .and_then(|v| v.to_str().ok())
                             .unwrap_or("image/jpeg")
                             .to_string();
 
-                        match response.bytes().await {
-                            Ok(bytes) => {
-                                responder.respond(
-                                    Response::builder()
-                                        .status(200)
-                                        .header("Content-Type", content_type)
-                                        .header("Content-Length", bytes.len().to_string())
-                                        .body(bytes.to_vec())
-                                        .unwrap(),
-                                );
-                            },
-                            Err(e) => {
-                                eprintln!("Failed reading image: {e}");
-
-                                responder.respond(
-                                    Response::builder()
-                                        .status(500)
-                                        .header("Content-Type", "text/plain")
-                                        .header("Content-Length", "20")
-                                        .body("Internal Server Error".as_bytes().to_vec())
-                                        .unwrap(),
-                                );
-                            },
+                        match res.bytes().await {
+                            Ok(bytes) => Response::builder()
+                                .status(200)
+                                .header("Content-Type", content_type)
+                                .body(bytes.to_vec())
+                                .unwrap(),
+                            Err(_) => Response::builder()
+                                .status(500)
+                                .body("Error".into())
+                                .unwrap(),
                         }
                     },
-                    Err(e) => {
-                        eprintln!("Failed to fetch image: {e}");
+                    Err(_) => Response::builder()
+                        .status(404)
+                        .body("Not found".into())
+                        .unwrap(),
+                };
 
-                        responder.respond(
-                            Response::builder()
-                                .status(404)
-                                .header("Content-Type", "text/plain")
-                                .header("Content-Length", "20")
-                                .body("Not found".as_bytes().to_vec())
-                                .unwrap(),
-                        );
-                    },
-                }
+                responder.respond(response);
             });
         });
 
@@ -83,20 +64,15 @@ fn App() -> Element {
         if !*initial_load.read() {
             spawn(async move {
                 *is_loading.write() = true;
+                *initial_load.write() = true;
 
                 let mut images = Images::new("http://localhost:3000/image");
 
-                match images.fetch().await {
-                    Ok(_) => {
-                        *images_state.write() = Some(images);
-                    },
-                    Err(e) => {
-                        eprintln!("Error fetching images: {e}");
-                    },
+                if let Ok(_) = images.fetch().await {
+                    *images_state.write() = Some(images);
                 }
 
                 *is_loading.write() = false;
-                *initial_load.write() = true;
             });
         }
     });
@@ -111,14 +87,12 @@ fn App() -> Element {
         let current_images = images_state.read().clone();
 
         if let Some(mut images) = current_images {
-            if !images.has_more_images() {
-                *is_loading.write() = false;
-                return;
+            if images.has_more_images() {
+                images.get_next_images(10);
+                *images_state.write() = Some(images);
             }
 
-            images.get_next_images(10);
-
-            *images_state.write() = Some(images);
+            *is_loading.write() = false;
         }
 
         *is_loading.write() = false;

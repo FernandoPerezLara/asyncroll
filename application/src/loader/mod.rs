@@ -28,38 +28,28 @@ impl Images {
     }
 
     pub async fn fetch(&mut self) -> Result<(), String> {
-        match Client::new().get(self.url.clone()).send().await {
-            Ok(response) => match response.json::<Vec<Image>>().await {
-                Ok(json) => {
-                    self.full_list = json.into_iter().map(|img| img.id).collect();
+        let response = Client::new().get(&self.url).send().await
+            .map_err(|e| format!("Failed to fetch images: {e}"))?;
 
-                    Ok(())
-                },
-                Err(error) => Err(format!("Failed to parse JSON: {error}")),
-            },
-            Err(error) => Err(format!("Failed to fetch images: {error}")),
-        }
+        let json: Vec<Image> = response.json().await
+            .map_err(|e| format!("Failed to parse JSON: {e}"))?;
+
+        self.full_list = json.into_iter().map(|img| img.id).collect();
+
+        Ok(())
     }
 
     pub fn get_next_images(&mut self, range: usize) {
-        fn to_custom_protocol_url(url: &str, image_id: usize) -> String {
-            let base_url = url.replace("http://", "myprotocol://");
-
-            format!("{base_url}/{image_id}")
-        }
-
         let end_index = (self.current_index + range).min(self.full_list.len());
-        let images_id = &self.full_list[self.current_index..end_index];
-
         let mut current_images = (*self.images).clone();
 
-        for &image_id in images_id {
-            let image = Image {
+        for &image_id in &self.full_list[self.current_index..end_index] {
+            let url = self.url.replace("http://", "myprotocol://");
+            current_images.push(Image {
                 id: image_id,
                 name: format!("Imagen: {image_id}"),
-                url: Some(to_custom_protocol_url(&self.url, image_id)),
-            };
-            current_images.push(image);
+                url: Some(format!("{url}/{image_id}")),
+            });
         }
 
         self.images = Rc::new(current_images);

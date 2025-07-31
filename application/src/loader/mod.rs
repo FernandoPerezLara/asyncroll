@@ -12,7 +12,7 @@ pub struct Image {
 #[derive(Clone)]
 pub struct Images {
     url: String,
-    full_list: Vec<usize>,
+    pub full_list: Vec<usize>,
     pub images: Rc<Vec<Image>>,
     pub current_index: usize,
 }
@@ -66,5 +66,43 @@ impl Images {
 
     pub fn has_more_images(&self) -> bool {
         self.current_index < self.full_list.len()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_images_new_initialization() {
+        let images = Images::new("http://localhost:3000/image");
+
+        assert_eq!(images.url, "http://localhost:3000/image");
+        assert_eq!(images.full_list.len(), 0);
+        assert_eq!(images.images.len(), 0);
+        assert_eq!(images.current_index, 0);
+        assert!(!images.has_more_images());
+    }
+
+    #[test]
+    fn test_get_next_images_functionality() {
+        let mut images = Images::new("http://localhost:3000/image");
+        images.full_list = vec![10, 20, 30, 40, 50];
+
+        images.get_next_images(3);
+
+        assert_eq!(images.images.len(), 3);
+        assert_eq!(images.current_index, 3);
+        assert!(images.has_more_images());
+
+        let first_image = &images.images[0];
+        assert_eq!(first_image.id, 10);
+        assert_eq!(first_image.name, "Imagen: 10");
+        assert_eq!(first_image.url, Some("myprotocol://localhost:3000/image/10".to_string()));
+
+        images.get_next_images(10);
+        assert_eq!(images.images.len(), 5);
+        assert_eq!(images.current_index, 5);
+        assert!(!images.has_more_images());
     }
 }

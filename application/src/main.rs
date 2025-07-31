@@ -146,3 +146,21 @@ fn App() -> Element {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_images_has_more_logic() {
+        let mut images = Images::new("http://test.com");
+
+        assert!(!images.has_more_images());
+
+        images.full_list = vec![1, 2, 3];
+        assert!(images.has_more_images());
+
+        images.current_index = 3;
+        assert!(!images.has_more_images());
+    }
+}

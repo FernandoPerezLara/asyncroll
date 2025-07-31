@@ -27,16 +27,24 @@ impl Images {
         }
     }
 
-    pub async fn fetch(&mut self) -> Result<(), String> {
-        let response = Client::new().get(&self.url).send().await
-            .map_err(|e| format!("Failed to fetch images: {e}"))?;
+    pub async fn fetch(&mut self) -> Result<bool, String> {
+        match Client::new().get(&self.url).send().await {
+            Ok(response) => match response.json::<Vec<Image>>().await {
+                Ok(json) => {
+                    let initial_count = self.full_list.len();
 
-        let json: Vec<Image> = response.json().await
-            .map_err(|e| format!("Failed to parse JSON: {e}"))?;
+                    for image in json {
+                        if !self.full_list.contains(&image.id) {
+                            self.full_list.push(image.id);
+                        }
+                    }
 
-        self.full_list = json.into_iter().map(|img| img.id).collect();
-
-        Ok(())
+                    Ok(self.full_list.len() - initial_count > 0)
+                },
+                Err(error) => Err(format!("Failed to parse JSON: {error}")),
+            },
+            Err(error) => Err(format!("Failed to fetch images: {error}")),
+        }
     }
 
     pub fn get_next_images(&mut self, range: usize) {

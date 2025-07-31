@@ -4,6 +4,8 @@ use dioxus::prelude::*;
 use http::Response;
 use loader::Images;
 use reqwest::Client;
+use tokio::time::Duration;
+use tokio::time::sleep;
 
 mod components;
 mod loader;
@@ -77,6 +79,26 @@ fn App() -> Element {
         }
     });
 
+    use_effect(move || {
+        if *initial_load.read() {
+            spawn(async move {
+                loop {
+                    sleep(Duration::from_secs(5)).await;
+
+                    let current_images = images_state.write().clone();
+
+                    if let Some(mut images) = current_images {
+                        if let Ok(has_new_images) = images.fetch().await {
+                            if has_new_images {
+                                *images_state.write() = Some(images);
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    });
+
     let load_images = move || async move {
         if *is_loading.read() {
             return;
@@ -91,8 +113,6 @@ fn App() -> Element {
                 images.get_next_images(10);
                 *images_state.write() = Some(images);
             }
-
-            *is_loading.write() = false;
         }
 
         *is_loading.write() = false;
